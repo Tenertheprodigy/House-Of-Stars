@@ -5,6 +5,7 @@ import { calculateQuoteValues } from "../../../../../lib/quote";
 import { determineQuickSellEligibility } from "../../../../../lib/quick-sell-eligibility";
 import { getServerSessionContext } from "../../../../../lib/server-session";
 import { resolvePayoutAssetPrice } from "../../../../../lib/payout-asset-pricing";
+import { EthPriceUnavailableError } from "../../../../../lib/chainlink-eth-pricing";
 
 const requestSchema = z
   .object({
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Invalid amount." },
-      { status: 400 },
+      { status: error instanceof EthPriceUnavailableError ? 503 : 400 },
     );
   }
   const expiresAt = new Date(
@@ -93,11 +94,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     })
     .select("id")
     .single();
-  if (error || !quote)
+  if (error || !quote) {
+    // Omit database details, which may contain the rejected row's user data.
+    console.error("Quick Sell quote insert failed", {
+      code: error?.code ?? "missing_quote",
+      schemaMismatch: error?.code === "42703" || error?.code === "PGRST204",
+    });
     return NextResponse.json(
       { error: "Unable to create quote." },
       { status: 500 },
     );
+  }
   return NextResponse.json({
     quoteId: quote.id,
     starsAmount: values.starsAmount,
