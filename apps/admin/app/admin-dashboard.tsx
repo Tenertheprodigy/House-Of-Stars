@@ -93,6 +93,9 @@ export function AdminDashboard() {
               Private administration
             </p>
             <h1 className="text-3xl font-bold">Orders dashboard</h1>
+            <Link href="/broadcasts" className="text-indigo-700">
+              Broadcasts
+            </Link>
           </div>
           <button
             className="rounded-lg border bg-white px-4 py-2"

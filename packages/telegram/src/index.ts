@@ -10,6 +10,7 @@ export const telegramIdentitySchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().optional(),
   photoUrl: z.url().optional(),
+  allowsWriteToPm: z.boolean().optional(),
 });
 export type TelegramIdentity = z.infer<typeof telegramIdentitySchema>;
 

@@ -8,6 +8,7 @@ const telegramUserSchema = z.object({
   first_name: z.string().max(256),
   last_name: z.string().max(256).optional(),
   photo_url: z.url().optional(),
+  allows_write_to_pm: z.boolean().optional(),
 });
 
 export type TelegramInitDataErrorCode =
@@ -139,6 +140,7 @@ export class TelegramInitDataHmacVerifier implements TelegramInitDataVerifier {
       firstName: user.first_name,
       lastName: user.last_name,
       photoUrl: user.photo_url,
+      allowsWriteToPm: user.allows_write_to_pm === true,
     };
   }
 }

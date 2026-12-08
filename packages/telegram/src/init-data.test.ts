@@ -41,6 +41,7 @@ describe("TelegramInitDataHmacVerifier", () => {
       firstName: "Stella",
       lastName: "Ray",
       photoUrl: "https://t.me/i/userpic/test.jpg",
+      allowsWriteToPm: false,
     });
   });
 
@@ -50,6 +51,23 @@ describe("TelegramInitDataHmacVerifier", () => {
       user: JSON.stringify(user),
     }).replace(/hash=[^&]+/, `hash=${"0".repeat(64)}`);
     await expect(verifier.verify(value)).rejects.toMatchObject({
+      code: "invalid_signature",
+    });
+  });
+
+  it("only accepts messaging permission from signed init data", async () => {
+    const value = sign({
+      auth_date: String(nowSeconds),
+      user: JSON.stringify({ ...user, allows_write_to_pm: true }),
+    });
+    await expect(verifier.verify(value)).resolves.toMatchObject({
+      allowsWriteToPm: true,
+    });
+    const forged = sign({
+      auth_date: String(nowSeconds),
+      user: JSON.stringify({ ...user, allows_write_to_pm: false }),
+    }).replace("false", "true");
+    await expect(verifier.verify(forged)).rejects.toMatchObject({
       code: "invalid_signature",
     });
   });

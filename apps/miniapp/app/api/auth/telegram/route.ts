@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from "@house-of-stars/database";
+import { BroadcastStore } from "@house-of-stars/database/broadcast";
 import {
   TelegramInitDataError,
   TelegramInitDataHmacVerifier,
@@ -96,6 +97,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
+  if (telegramUser.allowsWriteToPm) {
+    try {
+      await new BroadcastStore(supabase).register(
+        Number(telegramUser.id),
+        "miniapp",
+        true,
+        new Date().toISOString(),
+      );
+    } catch {
+      console.error("Mini App recipient registration failed");
+    }
+  }
   const token = await createApplicationSession(
     { userId: String(user.id), telegramUserId: telegramUser.id },
     env.APP_SESSION_SECRET,

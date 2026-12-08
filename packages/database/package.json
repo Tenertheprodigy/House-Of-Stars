@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./broadcast": "./src/broadcast.ts",
+    "./broadcast-runtime": {
+      "types": "./src/broadcast.ts",
+      "import": "./dist/broadcast.js"
+    },
     ".": "./src/index.ts",
     "./runtime": {
       "types": "./src/index.ts",

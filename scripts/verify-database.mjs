@@ -45,7 +45,23 @@ try {
     await database.exec(migration);
   }
   await database.exec(verification);
+  await database.exec(
+    await readFile(
+      new URL(
+        "../supabase/tests/telegram_broadcasts.test.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   console.info("Database migration and SQL verification passed.");
+} catch (error) {
+  console.error("Database verification failed", {
+    message: error.message,
+    code: error.code,
+    where: error.where,
+  });
+  process.exitCode = 1;
 } finally {
   await database.close();
 }

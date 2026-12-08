@@ -1,5 +1,7 @@
 # House of Stars
 
+Telegram announcements, historical recovery, deployment and rollback: [broadcast operations guide](docs/telegram-broadcasts.md).
+
 Production-oriented TypeScript monorepo for a Telegram Mini App, private administration panel, and grammY bot.
 
 ## Workspace layout

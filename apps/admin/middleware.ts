@@ -42,4 +42,6 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   }
   return NextResponse.next();
 }
-export const config = { matcher: ["/", "/orders/:path*", "/api/admin/:path*"] };
+export const config = {
+  matcher: ["/", "/orders/:path*", "/broadcasts/:path*", "/api/admin/:path*"],
+};

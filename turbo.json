@@ -4,6 +4,10 @@
     "SUPABASE_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
     "TELEGRAM_BOT_TOKEN",
+    "ADMIN_TELEGRAM_IDS",
+    "ADMIN_TELEGRAM_LINKS_JSON",
+    "TELEGRAM_EXPECTED_BOT_ID",
+    "BROADCAST_RATE_PER_SECOND",
     "BOT_PORT",
     "APP_SESSION_SECRET",
     "TELEGRAM_INIT_DATA_MAX_AGE_SECONDS",
@@ -14,11 +18,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [
-        ".next/**",
-        "dist/**",
-        "!.next/cache/**"
-      ]
+      "outputs": [".next/**", "dist/**", "!.next/cache/**"]
     },
     "dev": {
       "cache": false,
@@ -33,7 +33,7 @@
       "outputs": []
     },
     "test": {
-      "dependsOn": ["^test"],
+      "dependsOn": ["^build", "^test"],
       "outputs": []
     }
   }

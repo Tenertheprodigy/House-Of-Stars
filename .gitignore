@@ -9,3 +9,10 @@ coverage/
 .env.local
 !.env.example
 *.tsbuildinfo
+*.session
+*.session-journal
+*.session-wal
+*.session-shm
+.recovery/
+.venv/
+__pycache__/

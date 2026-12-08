@@ -130,10 +130,10 @@ export function registerInvoiceHandlers(
     }
   });
 
-  bot.on("message", async (ctx) => {
+  bot.on("message", async (ctx, next) => {
     const payment = ctx.message?.successful_payment;
     if (!payment) {
-      return;
+      return next();
     }
 
     const paymentChargeId = payment.telegram_payment_charge_id;
