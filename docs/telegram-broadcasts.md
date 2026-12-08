@@ -19,10 +19,10 @@ Telegram documents [messages.getMessages](https://core.telegram.org/method/messa
 
 `telegram_recipients` has unique numeric user/private-chat IDs, source memberships, interaction timestamps, recovery timestamp, eligibility, blocked/opt-out flags, and last delivery outcome. Historical discovery never creates financial users, balances or orders.
 
-- Existing users are backfilled with source `supabase`. A successful historical order-notification delivery is evidence of a working private messaging route; other existing users initially remain ineligible.
+- Existing and future registered users with a Telegram ID are eligible for announcement attempts with source `supabase`, without requiring previous successful delivery. Blocked and opted-out recipients remain excluded.
 - Private bot interactions register source `bot`. Signed Mini App init data registers source `miniapp` only when `allows_write_to_pm` is true.
 - Verified recovery and legacy imports add sources `mtproto` and `legacy`. Imports merge sources and dates, preserving opt-outs and blocked flags. Only explicit `/subscribe` clears an opt-out. A new direct private interaction can clear an outdated blocked flag.
-- An account or order alone does not prove permission to send a private Telegram message. Users excluded for missing evidence become eligible upon a qualifying interaction or verified historical import, without needing a new financial account.
+- Eligibility allows a delivery attempt; it does not guarantee Telegram will accept the message. Telegram-reported blocked or unreachable recipients are excluded from future announcements. Historical-only imports still require verified messaging evidence.
 - Unsubscribing affects announcements only. The existing order-notification worker and payment handlers remain independent.
 
 Tables and RPCs are restricted to the service role. Browser clients cannot query the registry. Dashboard requests require the existing administrator session, current database admin membership, and a Telegram identity included in `ADMIN_TELEGRAM_IDS`. The identity comes from the administrator's existing `public.users.telegram_user_id`, or, for email-only administrators, an explicit server-only `ADMIN_TELEGRAM_LINKS_JSON` mapping such as `{"ADMIN_USER_UUID":123456789}`. Use the UUID of the existing administrator in `public.admin_users`; the Telegram ID must also be allowlisted. This binding does not change financial accounts or grant administrator membership.
@@ -51,6 +51,12 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction \
 ```
 
 Do not use `supabase db reset` against production. The migration adds tables, functions and a user-registration trigger; it does not delete existing data.
+
+For installations that already applied the initial broadcast migration, apply only
+`supabase/migrations/20261208010000_broadcast_existing_users.sql` for the audience rule update.
+It enables existing registered users and future account registrations without clearing blocks or opt-outs.
+Refresh the dashboard afterward; this database-only update requires no Vercel redeploy or VPS restart.
+Previously confirmed campaigns keep their original recipient snapshot; create a new announcement to use the expanded audience.
 
 ## VPS deployment
 

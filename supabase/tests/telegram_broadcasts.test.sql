@@ -16,7 +16,7 @@ begin
   if not (select opted_out from public.telegram_recipients where telegram_user_id=9000001) then raise exception 'import or interaction erased opt-out'; end if;
   perform public.register_telegram_recipient(9000001,'bot',true,now(),false);
   perform public.register_telegram_recipient(9000002,'legacy',true);
-  perform public.register_telegram_recipient(9000003,'supabase',false);
+  perform public.register_telegram_recipient(9000003,'legacy',false);
   insert into public.telegram_broadcasts(owner,admin_chat_id,payload,stage) values('test',9000099,'{"kind":"text","text":"Hello","entities":[],"buttons":[]}', 'preview') returning id into b;
   begin
     perform public.confirm_telegram_broadcast(b,'test',1);
@@ -64,5 +64,32 @@ begin
   if exists(select 1 from public.telegram_broadcast_deliveries where broadcast_id=b2 and status='pending') then raise exception 'cancel left pending work'; end if;
   if has_function_privilege('anon','public.confirm_telegram_broadcast(uuid,text,integer)','execute') then raise exception 'anonymous confirmation possible'; end if;
   if has_table_privilege('authenticated','public.telegram_recipients','select') then raise exception 'recipient registry exposed'; end if;
+end $$;
+rollback;
+
+-- Registered accounts are eligible without delivery history, but preferences win.
+begin;
+do $$
+declare b uuid; stats jsonb;
+begin
+  perform public.register_telegram_recipient(9100001,'supabase',false);
+  perform public.register_telegram_recipient(9100002,'supabase',false);
+  perform public.register_telegram_recipient(9100003,'supabase',false);
+  update public.telegram_recipients set blocked=true where telegram_user_id=9100002;
+  update public.telegram_recipients set opted_out=true where telegram_user_id=9100003;
+  -- Re-registration/backfill must not erase either exclusion.
+  perform public.register_telegram_recipient(9100002,'supabase',true);
+  perform public.register_telegram_recipient(9100003,'supabase',true);
+  stats:=public.telegram_recipient_stats();
+  if (stats->>'eligible')::int<>1 or (stats->>'excluded')::int<>2 then
+    raise exception 'registered user eligibility or exclusions incorrect';
+  end if;
+  insert into public.telegram_broadcasts(owner,admin_chat_id,payload,stage,preview_revision)
+    values('eligibility-test',9100099,'{}','preview',1) returning id into b;
+  perform public.confirm_telegram_broadcast(b,'eligibility-test',1);
+  if (select count(*) from public.telegram_broadcast_deliveries where broadcast_id=b)<>1
+    or not exists(select 1 from public.telegram_broadcast_deliveries where broadcast_id=b and recipient_id=9100001) then
+    raise exception 'registered audience snapshot incorrect';
+  end if;
 end $$;
 rollback;
